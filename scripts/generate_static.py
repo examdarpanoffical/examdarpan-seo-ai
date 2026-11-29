@@ -3683,6 +3683,50 @@ body{background:#f4f7fc!important;color:var(--ed-v3-ink)}
     static_posts = '<!-- STATIC-POSTS-START -->' + "".join(items) + '<!-- STATIC-POSTS-END -->'
     text = re.sub(r'<!-- STATIC-POSTS-START -->.*?<!-- STATIC-POSTS-END -->', static_posts, text, flags=re.S)
 
+    # Server-render the latest-update links as a crawlable fallback.
+    # The client-side content feed may enhance this list, but Googlebot and
+    # users must still see real article links if JavaScript or Firestore fails.
+    latest_update_links: list[str] = []
+    for p in posts[:8]:
+        slug = slugify(p.get("slug"))
+        if not slug:
+            continue
+        latest_update_links.append(
+            f'<a href="{article_path(slug)}"><b class="dot blue"></b>'
+            f'<span>{esc(post_title(p))}</span>'
+            f'<small>{esc(date_hi(p.get("publishedAt")))}</small></a>'
+        )
+    latest_updates_markup = "".join(latest_update_links)
+    if not latest_updates_markup:
+        latest_updates_markup = '<p>अभी कोई प्रकाशित अपडेट उपलब्ध नहीं है।</p>'
+
+    latest_updates_pattern = re.compile(
+        r'(<div class="student-links" id="latest-updates">).*?(</div>)',
+        flags=re.S,
+    )
+    text, latest_updates_count = latest_updates_pattern.subn(
+        lambda match: match.group(1) + latest_updates_markup + match.group(2),
+        text,
+        count=1,
+    )
+    if latest_updates_count != 1:
+        raise RuntimeError(
+            "Homepage SEO build failed: #latest-updates container was not found; "
+            "cannot guarantee server-rendered article discovery."
+        )
+
+    feed_status = (
+        f"{len(latest_update_links)} published updates available"
+        if latest_update_links else "No published updates yet"
+    )
+    text = re.sub(
+        r'(<span id="feed-status">).*?(</span>)',
+        lambda match: match.group(1) + esc(feed_status) + match.group(2),
+        text,
+        count=1,
+        flags=re.S,
+    )
+
     # Static matrix blocks are category-aware and never fall back to unrelated posts.
     matrix_specs = [("matrixLatestJobs", "latest"), ("matrixAdmitCards", "admit"), ("matrixResults", "results")]
     for element, matrix_type in matrix_specs:
