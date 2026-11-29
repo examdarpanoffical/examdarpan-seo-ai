@@ -4658,8 +4658,8 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
         if category_name == "Government Jobs":
             all_india_cards = "".join(
                 '<article class="aihub-card">'
-                '<div class="aihub-card-top"><span class="aihub-category">Government Jobs</span>'
-                f'<span class="aihub-date">{esc(date_hi(post.get("publishedAt")))}</span></div>'
+                f'<p class="aihub-card-top"><span class="aihub-category">Government Jobs</span> '
+                f'<span class="aihub-date">{esc(date_hi(post.get("publishedAt")))}</span></p>'
                 f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
                 f'<p class="aihub-excerpt">{esc(short_description(post))}</p>'
                 f'<a class="aihub-read" href="{article_path(slugify(post.get("slug")))}">View full job update →</a>'
@@ -4668,16 +4668,17 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
             )
             if not all_india_cards:
                 all_india_cards = (
-                    '<div class="aihub-empty"><strong>अभी All India Government Jobs category में कोई published recruitment update उपलब्ध नहीं है।</strong><br>'
+                    '<p class="aihub-empty"><strong>अभी All India Government Jobs category में कोई published recruitment update उपलब्ध नहीं है।</strong><br>'
                     'नई verified central-government भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी। '
-                    '<a href="/category-latest-updates">सभी प्रकाशित अपडेट देखें →</a></div>'
+                    '<a href="/category-latest-updates">सभी प्रकाशित अपडेट देखें →</a></p>'
                 )
             grid_pattern = re.compile(
-                r'(<div id="aihubGrid" class="aihub-grid">)[\\s\\S]*?(</div>)',
+                r'(<div id="aihubGrid" class="aihub-grid">\\s*)'
+                r'(?:<!-- ED-STATIC-AI-JOBS-START -->[\\s\\S]*?<!-- ED-STATIC-AI-JOBS-END -->|<div class="aihub-loading">[\\s\\S]*?</div>)',
                 flags=re.I,
             )
             text, grid_count = grid_pattern.subn(
-                lambda match: match.group(1) + all_india_cards + match.group(2),
+                lambda match: match.group(1) + '<!-- ED-STATIC-AI-JOBS-START -->' + all_india_cards + '<!-- ED-STATIC-AI-JOBS-END -->',
                 text,
                 count=1,
             )
@@ -4700,24 +4701,23 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
                 '<span class="badge">Rajasthan Jobs</span>'
                 f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
                 f'<p>{esc(short_description(post))}</p>'
-                '<div class="ed-raj-live-meta">'
-                f'<span>{esc(date_hi(post.get("publishedAt")))}</span><span>•</span><span>Published update</span>'
-                '</div>'
+                f'<p class="ed-raj-live-meta"><span>{esc(date_hi(post.get("publishedAt")))}</span> • Published update</p>'
                 f'<a class="ed-raj-live-read" href="{article_path(slugify(post.get("slug")))}">पूरा article पढ़ें →</a>'
                 '</article>'
                 for post in hub_posts[:40]
             )
             if not rajasthan_cards:
                 rajasthan_cards = (
-                    '<div class="ed-raj-live-empty">अभी कोई published Rajasthan Government Jobs update उपलब्ध नहीं है। '
-                    'नई verified भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी।</div>'
+                    '<p class="ed-raj-live-empty">अभी कोई published Rajasthan Government Jobs update उपलब्ध नहीं है। '
+                    'नई verified भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी।</p>'
                 )
             rajasthan_grid_pattern = re.compile(
-                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">)[\\s\\S]*?(</div>)',
+                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">\\s*)'
+                r'(?:<!-- ED-STATIC-RAJ-JOBS-START -->[\\s\\S]*?<!-- ED-STATIC-RAJ-JOBS-END -->|<div class="ed-raj-live-empty">[\\s\\S]*?</div>)',
                 flags=re.I,
             )
             text, rajasthan_grid_count = rajasthan_grid_pattern.subn(
-                lambda match: match.group(1) + rajasthan_cards + match.group(2),
+                lambda match: match.group(1) + '<!-- ED-STATIC-RAJ-JOBS-START -->' + rajasthan_cards + '<!-- ED-STATIC-RAJ-JOBS-END -->',
                 text,
                 count=1,
             )
