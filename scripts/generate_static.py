@@ -3739,6 +3739,51 @@ body{background:#f4f7fc!important;color:var(--ed-v3-ink)}
             block = '<span class="matrix-empty">नई verified update जल्द यहाँ दिखाई देगी।</span>'
         text = re.sub(rf'(<div id="{element}" class="matrix-list">).*?(</div>)', rf'\1<!-- STATIC-MATRIX -->{block}\2', text, flags=re.S)
 
+    # Replace generic homepage placeholders with real, category-matched article links.
+    # Empty categories get an honest empty state instead of fake links or "loading" copy.
+    home_panel_specs = [
+        ("jobs", {"Rajasthan Jobs", "Government Jobs", "Police & Defence Jobs", "Teaching Jobs", "Railway Jobs", "Banking Jobs", "SSC Jobs", "UPSC Jobs"}, "red"),
+        ("results", {"Results"}, "green"),
+        ("admit", {"Admit Card"}, "blue"),
+        ("answer", {"Answer Key"}, "orange"),
+        ("admission", {"Scholarships", "Entrance Exams", "University & College", "Yojana"}, "purple"),
+        ("syllabus", {"Syllabus"}, "teal"),
+    ]
+    for panel_id, allowed_categories, dot_color in home_panel_specs:
+        selected = [
+            p for p in posts
+            if normalized_category(p) in allowed_categories
+            and slugify(p.get("slug"))
+        ][:4]
+        if selected:
+            panel_markup = "".join(
+                f'<a href="{article_path(slugify(p.get("slug")))}">'
+                f'<b class="dot {dot_color}"></b>'
+                f'<span>{esc(post_title(p))}</span>'
+                f'<small>{esc(date_hi(p.get("publishedAt")))}</small></a>'
+                for p in selected
+            )
+        else:
+            panel_markup = (
+                '<p class="ed-home-empty-state">'
+                'अभी इस श्रेणी में कोई प्रकाशित अपडेट उपलब्ध नहीं है।'
+                '</p>'
+            )
+        panel_pattern = re.compile(
+            rf'(<article class="list-panel" id="{re.escape(panel_id)}">[\s\S]*?<div class="list-body">)'
+            rf'[\s\S]*?(</div>)',
+            flags=re.I,
+        )
+        text, panel_count = panel_pattern.subn(
+            lambda match: match.group(1) + panel_markup + match.group(2),
+            text,
+            count=1,
+        )
+        if panel_count != 1:
+            raise RuntimeError(
+                f"Homepage SEO build failed: listing panel #{panel_id} was not found."
+            )
+
     # Hero/category CTA links.
     text = text.replace('href="?category=Rajasthan%20Jobs"', f'href="{category_path("rajasthan-jobs")}"')
 
@@ -4607,6 +4652,87 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
             _hub_crawl_card(post)
             for post in hub_posts
         )
+
+        # Server-render the primary hub result grids. The client-side scripts
+        # remain progressive enhancement, not the only source of page content.
+        if category_name == "Government Jobs":
+            all_india_cards = "".join(
+                '<article class="aihub-card">'
+                f'<p class="aihub-card-top"><span class="aihub-category">Government Jobs</span> '
+                f'<span class="aihub-date">{esc(date_hi(post.get("publishedAt")))}</span></p>'
+                f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
+                f'<p class="aihub-excerpt">{esc(short_description(post))}</p>'
+                f'<a class="aihub-read" href="{article_path(slugify(post.get("slug")))}">View full job update →</a>'
+                '</article>'
+                for post in hub_posts[:40]
+            )
+            if not all_india_cards:
+                all_india_cards = (
+                    '<p class="aihub-empty"><strong>अभी All India Government Jobs category में कोई published recruitment update उपलब्ध नहीं है।</strong><br>'
+                    'नई verified central-government भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी। '
+                    '<a href="/category-latest-updates">सभी प्रकाशित अपडेट देखें →</a></p>'
+                )
+            grid_pattern = re.compile(
+                r'(<div id="aihubGrid" class="aihub-grid">\s*)'
+                r'(?:<!-- ED-STATIC-AI-JOBS-START -->[\s\S]*?<!-- ED-STATIC-AI-JOBS-END -->|<div class="aihub-loading">[\s\S]*?</div>)',
+                flags=re.I,
+            )
+            text, grid_count = grid_pattern.subn(
+                lambda match: match.group(1) + '<!-- ED-STATIC-AI-JOBS-START -->' + all_india_cards + '<!-- ED-STATIC-AI-JOBS-END -->',
+                text,
+                count=1,
+            )
+            count_pattern = re.compile(
+                r'(<div id="aihubCount" class="aihub-count">)[\s\S]*?(</div>)',
+                flags=re.I,
+            )
+            count_label = f"{len(hub_posts)} {'job' if len(hub_posts) == 1 else 'jobs'}"
+            text, count_count = count_pattern.subn(
+                lambda match: match.group(1) + esc(count_label) + match.group(2),
+                text,
+                count=1,
+            )
+            if grid_count != 1 or count_count != 1:
+                raise RuntimeError("All India Jobs Hub static result containers were not found.")
+
+        elif category_name == "Rajasthan Jobs":
+            rajasthan_cards = "".join(
+                '<article class="ed-raj-live-card">'
+                '<span class="badge">Rajasthan Jobs</span>'
+                f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
+                f'<p>{esc(short_description(post))}</p>'
+                f'<p class="ed-raj-live-meta"><span>{esc(date_hi(post.get("publishedAt")))}</span> • Published update</p>'
+                f'<a class="ed-raj-live-read" href="{article_path(slugify(post.get("slug")))}">पूरा article पढ़ें →</a>'
+                '</article>'
+                for post in hub_posts[:40]
+            )
+            if not rajasthan_cards:
+                rajasthan_cards = (
+                    '<p class="ed-raj-live-empty">अभी कोई published Rajasthan Government Jobs update उपलब्ध नहीं है। '
+                    'नई verified भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी।</p>'
+                )
+            rajasthan_grid_pattern = re.compile(
+                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">\s*)'
+                r'(?:<!-- ED-STATIC-RAJ-JOBS-START -->[\s\S]*?<!-- ED-STATIC-RAJ-JOBS-END -->|<div class="ed-raj-live-empty">[\s\S]*?</div>)',
+                flags=re.I,
+            )
+            text, rajasthan_grid_count = rajasthan_grid_pattern.subn(
+                lambda match: match.group(1) + '<!-- ED-STATIC-RAJ-JOBS-START -->' + rajasthan_cards + '<!-- ED-STATIC-RAJ-JOBS-END -->',
+                text,
+                count=1,
+            )
+            rajasthan_count_pattern = re.compile(
+                r'(<span class="ed-raj-live-count" id="rajasthanHubCount">)[\s\S]*?(</span>)',
+                flags=re.I,
+            )
+            count_label = f"{len(hub_posts)} {'Update' if len(hub_posts) == 1 else 'Updates'}"
+            text, rajasthan_count_count = rajasthan_count_pattern.subn(
+                lambda match: match.group(1) + esc(count_label) + match.group(2),
+                text,
+                count=1,
+            )
+            if rajasthan_grid_count != 1 or rajasthan_count_count != 1:
+                raise RuntimeError("Rajasthan Jobs Hub static result containers were not found.")
 
         section = (
             f"{start_marker}\n"
