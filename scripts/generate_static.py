@@ -4673,8 +4673,8 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
                     '<a href="/category-latest-updates">सभी प्रकाशित अपडेट देखें →</a></p>'
                 )
             grid_pattern = re.compile(
-                r'(<div id="aihubGrid" class="aihub-grid">\\s*)'
-                r'(?:<!-- ED-STATIC-AI-JOBS-START -->[\s\\S]*?<!-- ED-STATIC-AI-JOBS-END -->|<div class="aihub-loading">[\s\\S]*?</div>)',
+                r'(<div id="aihubGrid" class="aihub-grid">\s*)'
+                r'(?:<!-- ED-STATIC-AI-JOBS-START -->[\s\S]*?<!-- ED-STATIC-AI-JOBS-END -->|<div class="aihub-loading">[\s\S]*?</div>)',
                 flags=re.I,
             )
             text, grid_count = grid_pattern.subn(
@@ -4683,7 +4683,7 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
                 count=1,
             )
             count_pattern = re.compile(
-                r'(<div id="aihubCount" class="aihub-count">)[\s\\S]*?(</div>)',
+                r'(<div id="aihubCount" class="aihub-count">)[\s\S]*?(</div>)',
                 flags=re.I,
             )
             count_label = f"{len(hub_posts)} {'job' if len(hub_posts) == 1 else 'jobs'}"
@@ -4712,8 +4712,8 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
                     'नई verified भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी।</p>'
                 )
             rajasthan_grid_pattern = re.compile(
-                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">\\s*)'
-                r'(?:<!-- ED-STATIC-RAJ-JOBS-START -->[\s\\S]*?<!-- ED-STATIC-RAJ-JOBS-END -->|<div class="ed-raj-live-empty">[\s\\S]*?</div>)',
+                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">\s*)'
+                r'(?:<!-- ED-STATIC-RAJ-JOBS-START -->[\s\S]*?<!-- ED-STATIC-RAJ-JOBS-END -->|<div class="ed-raj-live-empty">[\s\S]*?</div>)',
                 flags=re.I,
             )
             text, rajasthan_grid_count = rajasthan_grid_pattern.subn(
@@ -4722,7 +4722,7 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
                 count=1,
             )
             rajasthan_count_pattern = re.compile(
-                r'(<span class="ed-raj-live-count" id="rajasthanHubCount">)[\s\\S]*?(</span>)',
+                r'(<span class="ed-raj-live-count" id="rajasthanHubCount">)[\s\S]*?(</span>)',
                 flags=re.I,
             )
             count_label = f"{len(hub_posts)} {'Update' if len(hub_posts) == 1 else 'Updates'}"
