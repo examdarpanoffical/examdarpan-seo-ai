@@ -3739,6 +3739,51 @@ body{background:#f4f7fc!important;color:var(--ed-v3-ink)}
             block = '<span class="matrix-empty">नई verified update जल्द यहाँ दिखाई देगी।</span>'
         text = re.sub(rf'(<div id="{element}" class="matrix-list">).*?(</div>)', rf'\1<!-- STATIC-MATRIX -->{block}\2', text, flags=re.S)
 
+    # Replace generic homepage placeholders with real, category-matched article links.
+    # Empty categories get an honest empty state instead of fake links or "loading" copy.
+    home_panel_specs = [
+        ("jobs", {"Rajasthan Jobs", "Government Jobs", "Police & Defence Jobs", "Teaching Jobs", "Railway Jobs", "Banking Jobs", "SSC Jobs", "UPSC Jobs"}, "red"),
+        ("results", {"Results"}, "green"),
+        ("admit", {"Admit Card"}, "blue"),
+        ("answer", {"Answer Key"}, "orange"),
+        ("admission", {"Scholarships", "Entrance Exams", "University & College", "Yojana"}, "purple"),
+        ("syllabus", {"Syllabus"}, "teal"),
+    ]
+    for panel_id, allowed_categories, dot_color in home_panel_specs:
+        selected = [
+            p for p in posts
+            if normalized_category(p) in allowed_categories
+            and slugify(p.get("slug"))
+        ][:4]
+        if selected:
+            panel_markup = "".join(
+                f'<a href="{article_path(slugify(p.get("slug")))}">'
+                f'<b class="dot {dot_color}"></b>'
+                f'<span>{esc(post_title(p))}</span>'
+                f'<small>{esc(date_hi(p.get("publishedAt")))}</small></a>'
+                for p in selected
+            )
+        else:
+            panel_markup = (
+                '<p class="ed-home-empty-state">'
+                'अभी इस श्रेणी में कोई प्रकाशित अपडेट उपलब्ध नहीं है।'
+                '</p>'
+            )
+        panel_pattern = re.compile(
+            rf'(<article class="list-panel" id="{re.escape(panel_id)}">[\\s\\S]*?<div class="list-body">)'
+            rf'[\\s\\S]*?(</div>)',
+            flags=re.I,
+        )
+        text, panel_count = panel_pattern.subn(
+            lambda match: match.group(1) + panel_markup + match.group(2),
+            text,
+            count=1,
+        )
+        if panel_count != 1:
+            raise RuntimeError(
+                f"Homepage SEO build failed: listing panel #{panel_id} was not found."
+            )
+
     # Hero/category CTA links.
     text = text.replace('href="?category=Rajasthan%20Jobs"', f'href="{category_path("rajasthan-jobs")}"')
 
