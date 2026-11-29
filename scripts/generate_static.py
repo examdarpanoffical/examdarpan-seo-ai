@@ -3770,8 +3770,8 @@ body{background:#f4f7fc!important;color:var(--ed-v3-ink)}
                 '</p>'
             )
         panel_pattern = re.compile(
-            rf'(<article class="list-panel" id="{re.escape(panel_id)}">[\\s\\S]*?<div class="list-body">)'
-            rf'[\\s\\S]*?(</div>)',
+            rf'(<article class="list-panel" id="{re.escape(panel_id)}">[\s\S]*?<div class="list-body">)'
+            rf'[\s\S]*?(</div>)',
             flags=re.I,
         )
         text, panel_count = panel_pattern.subn(
