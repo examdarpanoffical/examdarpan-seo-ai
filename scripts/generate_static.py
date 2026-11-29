@@ -4653,6 +4653,87 @@ def update_hub_pages(posts: list[dict[str, Any]]) -> None:
             for post in hub_posts
         )
 
+        # Server-render the primary hub result grids. The client-side scripts
+        # remain progressive enhancement, not the only source of page content.
+        if category_name == "Government Jobs":
+            all_india_cards = "".join(
+                '<article class="aihub-card">'
+                '<div class="aihub-card-top"><span class="aihub-category">Government Jobs</span>'
+                f'<span class="aihub-date">{esc(date_hi(post.get("publishedAt")))}</span></div>'
+                f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
+                f'<p class="aihub-excerpt">{esc(short_description(post))}</p>'
+                f'<a class="aihub-read" href="{article_path(slugify(post.get("slug")))}">View full job update →</a>'
+                '</article>'
+                for post in hub_posts[:40]
+            )
+            if not all_india_cards:
+                all_india_cards = (
+                    '<div class="aihub-empty"><strong>अभी All India Government Jobs category में कोई published recruitment update उपलब्ध नहीं है।</strong><br>'
+                    'नई verified central-government भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी। '
+                    '<a href="/category-latest-updates">सभी प्रकाशित अपडेट देखें →</a></div>'
+                )
+            grid_pattern = re.compile(
+                r'(<div id="aihubGrid" class="aihub-grid">)[\\s\\S]*?(</div>)',
+                flags=re.I,
+            )
+            text, grid_count = grid_pattern.subn(
+                lambda match: match.group(1) + all_india_cards + match.group(2),
+                text,
+                count=1,
+            )
+            count_pattern = re.compile(
+                r'(<div id="aihubCount" class="aihub-count">)[\\s\\S]*?(</div>)',
+                flags=re.I,
+            )
+            count_label = f"{len(hub_posts)} {'job' if len(hub_posts) == 1 else 'jobs'}"
+            text, count_count = count_pattern.subn(
+                lambda match: match.group(1) + esc(count_label) + match.group(2),
+                text,
+                count=1,
+            )
+            if grid_count != 1 or count_count != 1:
+                raise RuntimeError("All India Jobs Hub static result containers were not found.")
+
+        elif category_name == "Rajasthan Jobs":
+            rajasthan_cards = "".join(
+                '<article class="ed-raj-live-card">'
+                '<span class="badge">Rajasthan Jobs</span>'
+                f'<h3><a href="{article_path(slugify(post.get("slug")))}">{esc(post_title(post))}</a></h3>'
+                f'<p>{esc(short_description(post))}</p>'
+                '<div class="ed-raj-live-meta">'
+                f'<span>{esc(date_hi(post.get("publishedAt")))}</span><span>•</span><span>Published update</span>'
+                '</div>'
+                f'<a class="ed-raj-live-read" href="{article_path(slugify(post.get("slug")))}">पूरा article पढ़ें →</a>'
+                '</article>'
+                for post in hub_posts[:40]
+            )
+            if not rajasthan_cards:
+                rajasthan_cards = (
+                    '<div class="ed-raj-live-empty">अभी कोई published Rajasthan Government Jobs update उपलब्ध नहीं है। '
+                    'नई verified भर्ती publish होने पर यह सूची यहाँ दिखाई जाएगी।</div>'
+                )
+            rajasthan_grid_pattern = re.compile(
+                r'(<div id="rajasthanHubPosts" class="ed-raj-live-grid">)[\\s\\S]*?(</div>)',
+                flags=re.I,
+            )
+            text, rajasthan_grid_count = rajasthan_grid_pattern.subn(
+                lambda match: match.group(1) + rajasthan_cards + match.group(2),
+                text,
+                count=1,
+            )
+            rajasthan_count_pattern = re.compile(
+                r'(<span class="ed-raj-live-count" id="rajasthanHubCount">)[\\s\\S]*?(</span>)',
+                flags=re.I,
+            )
+            count_label = f"{len(hub_posts)} {'Update' if len(hub_posts) == 1 else 'Updates'}"
+            text, rajasthan_count_count = rajasthan_count_pattern.subn(
+                lambda match: match.group(1) + esc(count_label) + match.group(2),
+                text,
+                count=1,
+            )
+            if rajasthan_grid_count != 1 or rajasthan_count_count != 1:
+                raise RuntimeError("Rajasthan Jobs Hub static result containers were not found.")
+
         section = (
             f"{start_marker}\n"
             f'<section class="ed-hub-crawl-section" '
